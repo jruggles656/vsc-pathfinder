@@ -1,0 +1,690 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VSC Pathfinder — Interactive Mockup</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --blue: #07294e;
+  --blue-mid: #0d4d8f;
+  --sky: #2e8fd4;
+  --sky-soft: #e8f3fb;
+  --gold: #f2b138;
+  --gold-soft: #fdf3dd;
+  --ink: #16273b;
+  --ink-soft: #5d7187;
+  --bg: #f4f7fa;
+  --card: #ffffff;
+  --green: #2e9e54;
+  --radius: 16px;
+  --font: 'Plus Jakarta Sans', sans-serif;
+}
+html, body { height: 100%; }
+body {
+  font-family: var(--font);
+  background: radial-gradient(1100px 600px at 80% -10%, rgba(46,143,212,0.25), transparent 60%), linear-gradient(160deg, #061f3b, #07294e 55%, #0a3a6b);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 12px;
+}
+
+/* phone frame */
+.phone {
+  width: 100%;
+  max-width: 420px;
+  height: min(860px, calc(100vh - 48px));
+  background: var(--bg);
+  border-radius: 38px;
+  border: 10px solid #0b1late;
+  border-color: #0b1a2c;
+  box-shadow: 0 30px 80px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.08);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+@media (max-width: 460px) {
+  body { padding: 0; }
+  .phone { max-width: none; height: 100vh; border-radius: 0; border: none; }
+}
+
+/* app header */
+.app-header {
+  background: linear-gradient(135deg, var(--blue), var(--blue-mid));
+  color: #fff;
+  padding: 18px 20px 14px;
+  flex-shrink: 0;
+}
+.app-header .brand {
+  display: flex; align-items: center; gap: 9px;
+  font-weight: 800; font-size: 1.02rem; letter-spacing: 0.01em;
+}
+.app-header .brand .logo { font-size: 1.25rem; }
+.app-header .brand small { font-weight: 600; opacity: 0.65; font-size: 0.72rem; display:block; letter-spacing: 0.08em; text-transform: uppercase; }
+.progress { display: flex; gap: 6px; margin-top: 12px; }
+.progress .dot {
+  height: 5px; flex: 1; border-radius: 99px;
+  background: rgba(255,255,255,0.22);
+  transition: background .3s;
+}
+.progress .dot.on { background: var(--gold); }
+
+/* screen area */
+.screen-wrap { flex: 1; overflow-y: auto; position: relative; }
+.screen {
+  display: none;
+  padding: 22px 20px 30px;
+  animation: slidein .32s ease both;
+}
+.screen.active { display: block; }
+@keyframes slidein {
+  from { opacity: 0; transform: translateX(26px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.step-label {
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--sky); margin-bottom: 6px;
+}
+.q-title { font-size: 1.45rem; font-weight: 800; color: var(--ink); line-height: 1.25; margin-bottom: 4px; }
+.q-sub { font-size: 0.9rem; color: var(--ink-soft); margin-bottom: 18px; line-height: 1.45; }
+
+/* option buttons */
+.opt-btn {
+  width: 100%;
+  display: flex; align-items: center; gap: 14px;
+  background: var(--card);
+  border: 2px solid #e3eaf1;
+  border-radius: var(--radius);
+  padding: 16px 16px;
+  margin-bottom: 12px;
+  cursor: pointer;
+  font-family: var(--font);
+  text-align: left;
+  transition: transform .12s, border-color .15s, box-shadow .15s;
+  box-shadow: 0 2px 6px rgba(13,42,77,0.05);
+}
+.opt-btn:active { transform: scale(0.975); }
+.opt-btn:hover { border-color: var(--sky); box-shadow: 0 4px 14px rgba(46,143,212,0.16); }
+.opt-btn .emoji {
+  font-size: 1.6rem; width: 50px; height: 50px; flex-shrink: 0;
+  background: var(--sky-soft); border-radius: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+.opt-btn .t { font-size: 1.02rem; font-weight: 800; color: var(--ink); line-height: 1.3; }
+.opt-btn .d { font-size: 0.82rem; color: var(--ink-soft); margin-top: 2px; line-height: 1.35; }
+.opt-btn .chev { margin-left: auto; color: #b9c7d4; font-size: 1.15rem; font-weight: 800; flex-shrink: 0; }
+
+/* nav row */
+.nav-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.back-btn {
+  background: none; border: none; cursor: pointer;
+  font-family: var(--font); font-weight: 700; font-size: 0.88rem;
+  color: var(--sky); padding: 4px 0;
+}
+.crumb { font-size: 0.75rem; font-weight: 700; color: var(--ink-soft); background: #e8eef4; border-radius: 99px; padding: 4px 11px; }
+
+/* ===== result page ===== */
+.result-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: 0.72rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--green); background: #e6f6ec; border-radius: 99px; padding: 5px 12px; margin-bottom: 10px;
+}
+.result-title { font-size: 1.4rem; font-weight: 800; color: var(--ink); line-height: 1.25; margin-bottom: 4px; }
+.result-sub { font-size: 0.88rem; color: var(--ink-soft); line-height: 1.5; margin-bottom: 16px; }
+
+.draft-note {
+  font-size: 0.78rem; color: #8a6d1f; background: var(--gold-soft);
+  border: 1px dashed var(--gold); border-radius: 10px; padding: 8px 12px; margin-bottom: 14px; line-height: 1.4;
+}
+
+.sec-h { font-size: 0.74rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); margin: 18px 0 10px; }
+
+.steps { list-style: none; }
+.steps li {
+  display: flex; gap: 12px; align-items: flex-start;
+  background: var(--card); border: 1px solid #e3eaf1; border-radius: 13px;
+  padding: 13px 14px; margin-bottom: 9px;
+  box-shadow: 0 1px 4px rgba(13,42,77,0.04);
+}
+.steps .n {
+  width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
+  background: var(--blue); color: #fff; font-weight: 800; font-size: 0.82rem;
+  display: flex; align-items: center; justify-content: center; margin-top: 1px;
+}
+.steps .body { font-size: 0.89rem; color: var(--ink); line-height: 1.45; }
+.steps .body a { color: var(--sky); font-weight: 700; text-decoration: none; }
+.steps .body a::after { content: " ↗"; font-size: 0.8em; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  font-size: 0.8rem; font-weight: 700; color: var(--blue-mid);
+  background: var(--sky-soft); border: 1px solid #cfe4f4; border-radius: 99px; padding: 6px 13px;
+}
+
+.contact-card {
+  background: var(--card); border: 1px solid #e3eaf1; border-radius: 13px; padding: 14px;
+  font-size: 0.85rem; color: var(--ink); line-height: 1.65;
+  box-shadow: 0 1px 4px rgba(13,42,77,0.04);
+}
+.contact-card b { display: block; font-size: 0.92rem; margin-bottom: 2px; }
+.contact-card .muted { color: var(--ink-soft); }
+
+.cta-btn {
+  width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+  background: linear-gradient(135deg, var(--gold), #e89c1a);
+  color: #2a1d04; border: none; border-radius: 14px;
+  font-family: var(--font); font-weight: 800; font-size: 1rem;
+  padding: 16px; cursor: pointer; margin-bottom: 9px;
+  box-shadow: 0 6px 18px rgba(242,177,56,0.35);
+  transition: transform .12s;
+  text-decoration: none;
+}
+.cta-btn:active { transform: scale(0.975); }
+.cta-btn.secondary {
+  background: var(--card); color: var(--blue-mid);
+  border: 2px solid #cfe4f4; box-shadow: none;
+}
+.cta-note { font-size: 0.76rem; color: var(--ink-soft); text-align: center; margin-bottom: 4px; line-height: 1.4; }
+
+/* QR block */
+.qr-block {
+  display: flex; gap: 14px; align-items: center;
+  background: var(--card); border: 1px solid #e3eaf1; border-radius: 13px; padding: 14px;
+}
+.qr-block svg { flex-shrink: 0; border-radius: 6px; }
+.qr-block .qt { font-size: 0.84rem; color: var(--ink); font-weight: 700; line-height: 1.4; }
+.qr-block .qd { font-size: 0.77rem; color: var(--ink-soft); margin-top: 3px; line-height: 1.4; }
+
+.restart {
+  width: 100%; background: none; border: none; cursor: pointer;
+  font-family: var(--font); font-weight: 700; font-size: 0.88rem;
+  color: var(--ink-soft); padding: 16px 0 4px; text-decoration: underline;
+}
+
+.mock-tag {
+  position: absolute; top: 14px; right: -34px; transform: rotate(38deg);
+  background: var(--gold); color: #2a1d04; font-size: 0.66rem; font-weight: 800;
+  letter-spacing: 0.12em; padding: 4px 40px; z-index: 50; pointer-events: none;
+}
+
+/* toast */
+.toast {
+  position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: var(--blue); color: #fff; font-size: 0.82rem; font-weight: 600;
+  border-radius: 99px; padding: 10px 18px; opacity: 0; transition: all .3s; pointer-events: none;
+  white-space: nowrap; z-index: 60; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <div class="mock-tag">MOCKUP</div>
+  <div class="app-header">
+    <div class="brand">
+      <span class="logo">🐺</span>
+      <span>VSC Pathfinder<small>CSUSB Veterans Success Center</small></span>
+    </div>
+    <div class="progress">
+      <div class="dot" id="dot1"></div>
+      <div class="dot" id="dot2"></div>
+      <div class="dot" id="dot3"></div>
+    </div>
+  </div>
+  <div class="screen-wrap" id="screenWrap">
+    <div class="screen" id="screen"></div>
+  </div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ============================================================
+   CONTENT — this object is the preview of quiz-content.json.
+   In the real build, staff edit this file; the app just renders it.
+   ============================================================ */
+const CONTACTS = {
+  vsc: { name: "Veterans Success Center", lines: ["📧 vsc@csusb.edu", "📞 (909) 537-5195", "📍 BDG23-006 · Mon–Thu 7:00–5:30", "💻 Virtual VSC Zoom · Mon–Thu 9:00–4:30"] },
+  sco: { name: "School Certifying Official (SCO)", lines: ["Processes all VA certification requests", "Reach via VSC: vsc@csusb.edu · (909) 537-5195"] }
+};
+
+const LINKS = {
+  giCompare: "https://www.va.gov/education/gi-bill-comparison-tool/",
+  vaApply: "https://www.va.gov/education/how-to-apply/",
+  calvet: "https://www.csusb.edu/veterans/education-benefits/explore-veterans-benefits/california-fee-waiver-military-spouses-and",
+  csusbApply: "https://www.csusb.edu/join-the-pack/future-students/apply",
+  programs: "https://www.csusb.edu/join-the-pack/program-finder",
+  newCert: "https://www.csusb.edu/veterans/education-benefits/new-va-certification-request",
+  updateCert: "https://www.csusb.edu/veterans/education-benefits/update-va-certification-request",
+  ch31: "https://www.csusb.edu/veterans/education-benefits/veteran-readiness-chapter-31",
+  cevss: "https://www.csusb.edu/veterans/center-excellence-veteran-student-success",
+  vetStaff: "https://www.csusb.edu/veterans/resources/csusbs-veteran-dedicated-staff",
+  zoom: "https://csusb.zoom.us/j/86985503366"
+};
+
+const CTAS = {
+  prospective: { label: "📅 Book time with Vanessa", note: "Free 1-on-1 — she'll see which path you took before you meet", action: "calendly" },
+  incoming:    { label: "💬 Drop into the Virtual VSC", note: "Zoom · Mon–Thu 9:00–4:30 — or send a pre-written email", action: "zoom", secondary: { label: "✉️ Email the VSC (pre-filled)", action: "email" } },
+  continuing:  { label: "🗓️ Add the deadline to my calendar", note: "One tap — never miss the certification window", action: "calendar", secondary: { label: "✉️ Email the SCO (pre-filled)", action: "email" } }
+};
+
+const Q1 = {
+  title: "Where are you in your CSUSB journey?",
+  sub: "Three quick taps and you'll have your personal checklist.",
+  options: [
+    { emoji: "🔭", t: "Just exploring CSUSB", d: "Thinking about applying", next: "prospective" },
+    { emoji: "🎉", t: "Accepted — I'm new here", d: "Admitted or in my first semester", next: "incoming" },
+    { emoji: "🐺", t: "Already a student", d: "Continuing or returning Coyote", next: "continuing" }
+  ]
+};
+
+const Q2 = {
+  title: "Which describes you?",
+  sub: "This decides which benefits and forms we show you.",
+  options: [
+    { emoji: "🎖️", t: "Veteran / Active Duty / Guard / Reserve", d: "Using my own benefit", next: "vet" },
+    { emoji: "👪", t: "Dependent or spouse", d: "Using a parent's or spouse's benefit", next: "dep" }
+  ]
+};
+
+const Q3 = {
+  prospective: {
+    title: "What do you want to do first?",
+    sub: "Pick one — you can come back for the rest.",
+    options: [
+      { emoji: "⚖️", t: "Compare my benefit options", d: "Which benefit fits me best?", next: "compare" },
+      { emoji: "📝", t: "Apply for a benefit", d: "Start my VA / CalVet application", next: "applyBenefit" },
+      { emoji: "🏫", t: "Apply to CSUSB", d: "Admissions + programs", next: "applyCsusb" },
+      { emoji: "🤝", t: "Talk to someone", d: "Real humans, real answers", next: "talk" }
+    ]
+  },
+  incoming: {
+    title: "Have you applied for your VA benefit yet?",
+    sub: "Be honest — this is the #1 thing that trips up new students.",
+    options: [
+      { emoji: "🚦", t: "Not yet", d: "I haven't filed anything with the VA", next: "notYet" },
+      { emoji: "✅", t: "Yes — I have my COE", d: "Certificate of Eligibility in hand", next: "firstCert" },
+      { emoji: "🧭", t: "Orientation & advising", d: "What's SOAR? Who's my advisor?", next: "orientation" },
+      { emoji: "🔄", t: "Change my major", d: "I'm new and want to switch", next: "majorNew" }
+    ]
+  },
+  continuing: {
+    title: "What do you need today?",
+    sub: "The every-semester stuff, minus the runaround.",
+    options: [
+      { emoji: "📋", t: "Certify for this term", d: "The every-semester request", next: "certify" },
+      { emoji: "🔀", t: "Change my benefit", d: "e.g. switching Ch 33 → Ch 31", next: "changeBenefit" },
+      { emoji: "🛠️", t: "Chapter 31 needs", d: "PO info · academic plans", next: "ch31" },
+      { emoji: "🌟", t: "CalVet fee waiver renewal", d: "It's annual — don't skip it", next: "calvetRenew" },
+      { emoji: "🔄", t: "Change my major", d: "Through the Registrar", next: "majorCont" },
+      { emoji: "🗺️", t: "Advising", d: "Veteran-dedicated advisors", next: "advising" }
+    ]
+  }
+};
+
+/* result pages: key → { title, sub, draft?, steps(status), forms(status), contacts[] } */
+const RESULTS = {
+  compare: {
+    title: "Compare your benefit options",
+    sub: "Plain English first, official tool second.",
+    steps: s => s === "vet" ? [
+      `Skim your likely options: <b>Ch 33 Post-9/11</b> (tuition + housing + books), <b>Ch 30</b> (older active-duty), <b>Ch 1606</b> (drilling Guard/Reserve), <b>Ch 31 VR&E</b> (service-connected disability).`,
+      `Run the official <a href="${LINKS.giCompare}" target="_blank">GI Bill Comparison Tool</a> with CSUSB selected.`,
+      `Unsure between two? That's exactly what the VSC is for — ask below.`
+    ] : [
+      `Your likely options: <b>Ch 35 DEA</b> (dependents of 100% P&T or deceased veterans), <b>CalVet Fee Waiver</b> (waives CSU tuition for qualifying CA dependents), <b>transferred Ch 33</b> (if your sponsor transferred benefits), <b>MyCAA</b> (military spouses).`,
+      `Run the official <a href="${LINKS.giCompare}" target="_blank">GI Bill Comparison Tool</a> with CSUSB selected.`,
+      `Many dependents qualify for <b>more than one</b> — ask the VSC which combo pays best.`
+    ],
+    forms: s => s === "vet" ? ["COE (after you apply)", "DD-214"] : ["Sponsor's service info", "Birth/marriage certificate"],
+    contacts: ["vsc"]
+  },
+  applyBenefit: {
+    title: "Apply for your benefit",
+    sub: "Do this first — the VA takes ~30 days to respond.",
+    steps: s => s === "vet" ? [
+      `Apply online at <a href="${LINKS.vaApply}" target="_blank">va.gov — VA Form 22-1990</a>.`,
+      `The VA mails/emails your <b>Certificate of Eligibility (COE)</b> in roughly 30 days. Keep it — CSUSB needs it.`,
+      `Once you're admitted and have your COE, the app's Incoming path walks you through first-time certification.`
+    ] : [
+      `Ch 35: apply at <a href="${LINKS.vaApply}" target="_blank">va.gov — Form 22-5490</a>. Transferred Ch 33: <b>Form 22-1990E</b>.`,
+      `CalVet Fee Waiver: apply through your <a href="${LINKS.calvet}" target="_blank">county CVSO office</a> — it's separate from the VA and renews annually.`,
+      `Keep your award letter / COE — CSUSB needs it to certify you.`
+    ],
+    forms: s => s === "vet" ? ["VA Form 22-1990", "DD-214"] : ["VA Form 22-5490 / 22-1990E", "CalVet application", "Sponsor's rating letter"],
+    contacts: ["vsc"]
+  },
+  applyCsusb: {
+    title: "Apply to CSUSB",
+    sub: "Join the pack 🐺",
+    steps: () => [
+      `Browse degrees with the <a href="${LINKS.programs}" target="_blank">Program Finder</a>.`,
+      `Apply via <a href="${LINKS.csusbApply}" target="_blank">Cal State Apply</a> — note the application window for your term.`,
+      `Military training may count for credit — ask about <b>credit for prior learning</b> when you apply.`
+    ],
+    forms: () => ["Transcripts", "JST / military transcripts"],
+    contacts: ["vsc"]
+  },
+  talk: {
+    title: "Talk to a real person",
+    sub: "The Center of Excellence for Veteran Student Success (CEVSS) and the VSC have your back.",
+    steps: () => [
+      `Visit the <a href="${LINKS.cevss}" target="_blank">CEVSS page</a> to see what the center offers prospective students.`,
+      `Drop into the <a href="${LINKS.zoom}" target="_blank">Virtual VSC on Zoom</a> — Mon–Thu, 9:00–4:30. No appointment needed.`,
+      `Or book a 1-on-1 below. Bring any questions — none are too basic.`
+    ],
+    forms: () => [],
+    contacts: ["vsc"]
+  },
+  notYet: {
+    title: "Apply for your benefit first",
+    sub: "No VA award = nothing for CSUSB to certify. Let's fix that now.",
+    steps: s => s === "vet" ? [
+      `Apply today at <a href="${LINKS.vaApply}" target="_blank">va.gov — Form 22-1990</a> (~30 min).`,
+      `In ~30 days the VA sends your <b>COE</b>.`,
+      `COE in hand → come back to this app, tap "Yes — I have my COE", and finish certification. Easy.`
+    ] : [
+      `Ch 35: <a href="${LINKS.vaApply}" target="_blank">Form 22-5490</a> · transferred Ch 33: Form 22-1990E · <a href="${LINKS.calvet}" target="_blank">CalVet</a>: county CVSO.`,
+      `In ~30 days you'll get your COE / award letter.`,
+      `Then come back and tap "Yes — I have my COE" to finish certification.`
+    ],
+    forms: s => s === "vet" ? ["VA Form 22-1990"] : ["Form 22-5490 / 22-1990E", "CalVet application"],
+    contacts: ["vsc"]
+  },
+  firstCert: {
+    title: "First-time certification",
+    sub: "Your first semester using benefits at CSUSB — the whole checklist.",
+    draft: true,
+    steps: () => [
+      `Have your <b>COE</b> (or CalVet award letter) saved as a PDF/photo.`,
+      `Register for classes on myCoyote.`,
+      `Submit the <a href="${LINKS.newCert}" target="_blank">New VA Certification Request</a>.`,
+      `The <b>SCO</b> certifies your enrollment with the VA — you'll get a confirmation.`,
+      `Ch 33: housing allowance starts after certification. Questions on timing? Ask below.`
+    ],
+    forms: s => s === "vet" ? ["COE", "Class schedule"] : ["COE / CalVet award letter", "Class schedule"],
+    contacts: ["sco", "vsc"]
+  },
+  orientation: {
+    title: "Orientation & advising",
+    sub: "Get oriented, get an advisor, get going.",
+    steps: () => [
+      `Register for <b>SOAR</b> (Student Orientation, Advising & Registration) — required for new students.`,
+      `Meet the <a href="${LINKS.vetStaff}" target="_blank">veteran-dedicated staff</a> across campus — advisors who know the military-student life.`,
+      `Stop by the VSC (BDG23-006) in week one. Seriously — it's the best shortcut on campus.`
+    ],
+    forms: () => [],
+    contacts: ["vsc"]
+  },
+  majorNew: {
+    title: "Change your major (new student)",
+    sub: "New students change majors through Admissions.",
+    draft: true,
+    steps: () => [
+      `Contact <b>Admissions</b> to request the change before your first term locks in.`,
+      `Using benefits? Tell the VSC — your certified program must match your declared major.`,
+      `Ch 31 students: your academic plan must be updated with your counselor too.`
+    ],
+    forms: () => [],
+    contacts: ["vsc"]
+  },
+  certify: {
+    title: "Certify for this term",
+    sub: "The every-semester request — takes 10 minutes once you've registered.",
+    draft: true,
+    steps: () => [
+      `Register for classes on myCoyote.`,
+      `Submit the <a href="${LINKS.updateCert}" target="_blank">Update VA Certification Request</a> — every term, after any schedule change too.`,
+      `SCO certifies with the VA → you get confirmation.`,
+      `<b>Adding/dropping after certifying?</b> Resubmit the request — mismatches cause VA debt letters. Nobody wants those.`
+    ],
+    forms: () => ["Class schedule"],
+    contacts: ["sco", "vsc"]
+  },
+  changeBenefit: {
+    title: "Change your benefit",
+    sub: "Switching chapters (like Ch 33 → Ch 31)? Two notifications, in order.",
+    draft: true,
+    steps: () => [
+      `Apply for / confirm the new benefit with the <b>VA</b> first (e.g. Ch 31 requires a VR&E counselor and entitlement decision).`,
+      `Notify the <b>SCO</b> so your CSUSB certification switches chapters cleanly between terms.`,
+      `Confirm which term the switch takes effect — mid-term switches get messy.`
+    ],
+    forms: () => ["New COE / award letter"],
+    contacts: ["sco", "vsc"]
+  },
+  ch31: {
+    title: "Chapter 31 (VR&E) needs",
+    sub: "PO info and academic plans — the two things Ch 31 students chase every term.",
+    draft: true,
+    steps: () => [
+      `<b>Books & supplies (PO):</b> your VRE counselor authorizes a purchase order each term — confirm it's in place <i>before</i> the bookstore run.`,
+      `<b>Academic plan:</b> keep it current with your counselor — every class must map to your approved plan.`,
+      `Changing majors or adding a minor? That's an academic plan change — counselor first, then Registrar. See the <a href="${LINKS.ch31}" target="_blank">CSUSB Ch 31 page</a>.`
+    ],
+    forms: () => ["Academic plan", "PO authorization"],
+    contacts: ["sco", "vsc"]
+  },
+  calvetRenew: {
+    title: "CalVet fee waiver renewal",
+    sub: "It's annual. The #1 'wait, my tuition isn't covered?' surprise.",
+    draft: true,
+    steps: () => [
+      `Re-apply <b>every academic year</b> through your <a href="${LINKS.calvet}" target="_blank">county CVSO</a>.`,
+      `Submit your new award letter to campus so the waiver applies to your account.`,
+      `Do it the same month every year — set the reminder below and never think about it again.`
+    ],
+    forms: () => ["CalVet award letter"],
+    contacts: ["vsc"]
+  },
+  majorCont: {
+    title: "Change your major (continuing)",
+    sub: "Continuing students go through the Office of the Registrar.",
+    draft: true,
+    steps: () => [
+      `Submit the change-of-major request via the <b>Office of the Registrar</b>.`,
+      `<b>Heads up:</b> your VA certification is tied to your declared program — tell the SCO so your next certification matches.`,
+      `Ch 31 students: update your academic plan with your VRE counselor first.`
+    ],
+    forms: () => [],
+    contacts: ["sco", "vsc"]
+  },
+  advising: {
+    title: "Advising",
+    sub: "Advisors who actually know the GI Bill exist. Use them.",
+    steps: () => [
+      `See the <a href="${LINKS.vetStaff}" target="_blank">veteran-dedicated staff list</a> — advisors, counselors, and financial aid staff tagged for military students.`,
+      `Book through your college's advising center, or start at the VSC and they'll route you.`,
+      `Benefits question mixed in (units, plan changes)? Loop in the VSC so advising and certification stay in sync.`
+    ],
+    forms: () => [],
+    contacts: ["vsc"]
+  }
+};
+
+const PERSONA_META = {
+  prospective: { label: "Prospective", emoji: "🔭" },
+  incoming: { label: "Incoming", emoji: "🎉" },
+  continuing: { label: "Continuing", emoji: "🐺" }
+};
+
+/* ============================================================
+   ENGINE
+   ============================================================ */
+let state = { persona: null, status: null, choice: null };
+const screen = document.getElementById("screen");
+const wrap = document.getElementById("screenWrap");
+
+function setDots(n) {
+  for (let i = 1; i <= 3; i++) document.getElementById("dot"+i).classList.toggle("on", i <= n);
+}
+function rerender(html) {
+  screen.classList.remove("active");
+  void screen.offsetWidth; /* restart animation */
+  screen.innerHTML = html;
+  screen.classList.add("active");
+  wrap.scrollTop = 0;
+}
+function esc(s){ return s; }
+
+function navRow(backFn, crumbs) {
+  return `<div class="nav-row">
+    <button class="back-btn" onclick="${backFn}">‹ Back</button>
+    ${crumbs ? `<span class="crumb">${crumbs}</span>` : ""}
+  </div>`;
+}
+
+function optionList(options, handler) {
+  return options.map((o,i) => `
+    <button class="opt-btn" onclick="${handler}('${o.next}')">
+      <span class="emoji">${o.emoji}</span>
+      <span><span class="t">${o.t}</span><br><span class="d">${o.d}</span></span>
+      <span class="chev">›</span>
+    </button>`).join("");
+}
+
+function showQ1() {
+  state = { persona: null, status: null, choice: null };
+  setDots(1);
+  rerender(`
+    <div class="step-label">Question 1 of 3</div>
+    <div class="q-title">${Q1.title}</div>
+    <div class="q-sub">${Q1.sub}</div>
+    ${optionList(Q1.options, "pickPersona")}
+  `);
+}
+function pickPersona(p) { state.persona = p; showQ2(); }
+
+function showQ2() {
+  setDots(2);
+  const m = PERSONA_META[state.persona];
+  rerender(`
+    ${navRow("showQ1()", `${m.emoji} ${m.label}`)}
+    <div class="step-label">Question 2 of 3</div>
+    <div class="q-title">${Q2.title}</div>
+    <div class="q-sub">${Q2.sub}</div>
+    ${optionList(Q2.options, "pickStatus")}
+  `);
+}
+function pickStatus(s) { state.status = s; showQ3(); }
+
+function showQ3() {
+  setDots(3);
+  const m = PERSONA_META[state.persona];
+  const q = Q3[state.persona];
+  const statusLabel = state.status === "vet" ? "🎖️ Vet/Active" : "👪 Dependent";
+  rerender(`
+    ${navRow("showQ2()", `${m.emoji} ${m.label} · ${statusLabel}`)}
+    <div class="step-label">Question 3 of 3</div>
+    <div class="q-title">${q.title}</div>
+    <div class="q-sub">${q.sub}</div>
+    ${optionList(q.options, "pickChoice")}
+  `);
+}
+function pickChoice(c) { state.choice = c; showResult(); }
+
+function fakeQR() {
+  /* decorative QR placeholder */
+  let cells = "";
+  const seed = (state.persona + state.choice).split("").reduce((a,ch)=>a+ch.charCodeAt(0),0);
+  for (let y=0; y<11; y++) for (let x=0; x<11; x++) {
+    const v = ((x*31 + y*17 + seed) % 7);
+    if (v < 3) cells += `<rect x="${x*6}" y="${y*6}" width="5" height="5" fill="#16273b"/>`;
+  }
+  /* finder squares */
+  const finder = (fx,fy)=>`<rect x="${fx}" y="${fy}" width="18" height="18" fill="none" stroke="#16273b" stroke-width="4"/><rect x="${fx+5}" y="${fy+5}" width="8" height="8" fill="#16273b"/>`;
+  return `<svg width="78" height="78" viewBox="-4 -4 74 74" style="background:#fff">${cells}${finder(0,0)}${finder(48,0)}${finder(0,48)}</svg>`;
+}
+
+function showResult() {
+  setDots(3);
+  const m = PERSONA_META[state.persona];
+  const r = RESULTS[state.choice];
+  const cta = CTAS[state.persona];
+  const statusLabel = state.status === "vet" ? "🎖️ Vet/Active" : "👪 Dependent";
+  const steps = r.steps(state.status);
+  const forms = r.forms(state.status);
+
+  rerender(`
+    ${navRow("showQ3()", `${m.emoji} ${m.label} · ${statusLabel}`)}
+    <div class="result-badge">✓ Your checklist</div>
+    <div class="result-title">${r.title}</div>
+    <div class="result-sub">${r.sub}</div>
+    ${r.draft ? `<div class="draft-note">📝 <b>Mockup note:</b> steps shown are drafts — final wording comes from VSC staff review.</div>` : ""}
+
+    <div class="sec-h">Your steps</div>
+    <ol class="steps">
+      ${steps.map((s,i)=>`<li><span class="n">${i+1}</span><span class="body">${s}</span></li>`).join("")}
+    </ol>
+
+    ${forms.length ? `<div class="sec-h">Have these ready</div><div class="chips">${forms.map(f=>`<span class="chip">${f}</span>`).join("")}</div>` : ""}
+
+    <div class="sec-h">Who to contact</div>
+    ${r.contacts.map(c=>`<div class="contact-card" style="margin-bottom:9px"><b>${CONTACTS[c].name}</b><span class="muted">${CONTACTS[c].lines.join("<br>")}</span></div>`).join("")}
+
+    <div class="sec-h">One more tap</div>
+    <button class="cta-btn" onclick="doCta('${cta.action}')">${cta.label}</button>
+    ${cta.secondary ? `<button class="cta-btn secondary" onclick="doCta('${cta.secondary.action}')">${cta.secondary.label}</button>` : ""}
+    <div class="cta-note">${cta.note}</div>
+
+    <div class="sec-h">Take it home</div>
+    <div class="qr-block">
+      ${fakeQR()}
+      <div>
+        <div class="qt">Scan to open this checklist on your phone</div>
+        <div class="qd">Every result has its own link — bookmark it, share it, print it.</div>
+      </div>
+    </div>
+
+    <button class="restart" onclick="showQ1()">↺ Start over (next student)</button>
+  `);
+}
+
+/* CTA behaviors — real where possible, toast where pending */
+function doCta(action) {
+  if (action === "email") {
+    const term = "Fall 2026";
+    const subj = state.persona === "incoming"
+      ? `First-time certification — ${term}`
+      : `${RESULTS[state.choice].title} — ${term}`;
+    const body = state.persona === "incoming"
+      ? `Hi VSC team,%0D%0A%0D%0AI'm a new student setting up my benefits.%0D%0A%0D%0A- Benefit: [Ch 33 / Ch 31 / Ch 35 / CalVet / other]%0D%0A- I have my COE: [yes / no]%0D%0A- Registered for classes: [yes / no]%0D%0A- Student ID: [optional]%0D%0A%0D%0AWhat's my next step?%0D%0A%0D%0AThanks!`
+      : `Hi VSC team,%0D%0A%0D%0ARe: ${subj}%0D%0A%0D%0A- Benefit: [your chapter]%0D%0A- Term: ${term}%0D%0A- Question/request: [one line]%0D%0A%0D%0AThanks!`;
+    window.location.href = `mailto:vsc@csusb.edu?subject=${encodeURIComponent(subj)}&body=${body}`;
+    return;
+  }
+  if (action === "zoom") { window.open("https://csusb.zoom.us/j/86985503366", "_blank"); return; }
+  if (action === "calendar") {
+    const ics = ["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//VSC Pathfinder//EN","BEGIN:VEVENT",
+      "DTSTART;VALUE=DATE:20260815","SUMMARY:Submit VA Certification Request (CSUSB)",
+      "DESCRIPTION:Submit your Update VA Certification Request after registering. [Mockup date — real deadlines set by VSC staff]",
+      "END:VEVENT","END:VCALENDAR"].join("\r\n");
+    const blob = new Blob([ics], {type: "text/calendar"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "vsc-certification-deadline.ics";
+    a.click();
+    toast("📅 Calendar event downloaded (mockup date)");
+    return;
+  }
+  if (action === "calendly") { toast("📅 Vanessa's Calendly link goes here"); return; }
+}
+
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove("show"), 2600);
+}
+
+showQ1();
+</script>
+</body>
+</html>

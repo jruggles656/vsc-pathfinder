@@ -1,0 +1,15 @@
+# Security — never commit these
+.env
+*.pem
+*.key
+credentials.json
+secrets/
+.gh-token
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Node (for the future production build)
+node_modules/
+dist/
