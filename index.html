@@ -173,6 +173,7 @@ body {
 }
 .contact-card b { display: block; font-size: 0.92rem; margin-bottom: 2px; }
 .contact-card .muted { color: var(--ink-soft); }
+.steps .muted { color: var(--ink-soft); font-size: 13px; }
 
 .cta-btn {
   width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
@@ -309,7 +310,6 @@ const Q3 = {
     options: [
       { emoji: "🚦", t: "Not yet", d: "I haven't filed anything with the VA", next: "notYet" },
       { emoji: "✅", t: "Yes — I have my COE", d: "Certificate of Eligibility in hand", next: "firstCert" },
-      { emoji: "🧭", t: "Orientation & advising", d: "What's SOAR? Who's my advisor?", next: "orientation" },
       { emoji: "🔄", t: "Change my major", d: "I'm new and want to switch", next: "majorNew" }
     ]
   },
@@ -337,7 +337,7 @@ const RESULTS = {
       `Run the official <a href="${LINKS.giCompare}" target="_blank">GI Bill Comparison Tool</a> with CSUSB selected.`,
       `Unsure between two? That's exactly what the VSC is for — ask below.`
     ] : [
-      `Your likely options: <b>Ch 35 DEA</b> (dependents of 100% P&T or deceased veterans), <b>CalVet Fee Waiver</b> (waives CSU tuition for qualifying CA dependents), <b>transferred Ch 33</b> (if your sponsor transferred benefits), <b>MyCAA</b> (military spouses).`,
+      `Your likely options: <b>Ch 35 DEA</b> (dependents of 100% P&T or deceased veterans), <b>CalVet Fee Waiver</b> (waives CSU tuition for qualifying CA dependents), <b>transferred Ch 33</b> (if your sponsor transferred benefits).`,
       `Run the official <a href="${LINKS.giCompare}" target="_blank">GI Bill Comparison Tool</a> with CSUSB selected.`,
       `Many dependents qualify for <b>more than one</b> — ask the VSC which combo pays best.`
     ],
@@ -348,15 +348,16 @@ const RESULTS = {
     title: "Apply for your benefit",
     sub: "Do this first — the VA takes ~30 days to respond.",
     steps: s => s === "vet" ? [
-      `Apply online at <a href="${LINKS.vaApply}" target="_blank">va.gov — VA Form 22-1990</a>.`,
+      `Create a <a href="https://www.va.gov/" target="_blank">VA.gov account</a> if you haven't done so, then <a href="${LINKS.vaApply}" target="_blank">apply online</a> — the online version of VA Form 22-1990. Easier than the PDF, nothing to mail.`,
       `The VA mails/emails your <b>Certificate of Eligibility (COE)</b> in roughly 30 days. Keep it — CSUSB needs it.`,
       `Once you're admitted and have your COE, the app's Incoming path walks you through first-time certification.`
     ] : [
-      `Ch 35: apply at <a href="${LINKS.vaApply}" target="_blank">va.gov — Form 22-5490</a>. Transferred Ch 33: <b>Form 22-1990E</b>.`,
+      `Create a <a href="https://www.va.gov/" target="_blank">VA.gov account</a> if you haven't done so, then <a href="${LINKS.vaApply}" target="_blank">apply online</a> — Ch 35: Form 22-5490 · transferred Ch 33: Form 22-1990E.`,
       `CalVet Fee Waiver: apply through your <a href="${LINKS.calvet}" target="_blank">county CVSO office</a> — it's separate from the VA and renews annually.`,
       `Keep your award letter / COE — CSUSB needs it to certify you.`
     ],
-    forms: s => s === "vet" ? ["VA Form 22-1990", "DD-214"] : ["VA Form 22-5490 / 22-1990E", "CalVet application", "Sponsor's rating letter"],
+    forms: s => s === "vet" ? ["COE", "DD-214"] : ["COE (Ch 35 only)", "CalVet award letter"],
+    formsLabel: "Have these ready for the VSC",
     contacts: ["vsc"]
   },
   applyCsusb: {
@@ -367,7 +368,7 @@ const RESULTS = {
       `Apply via <a href="${LINKS.csusbApply}" target="_blank">Cal State Apply</a> — note the application window for your term.`,
       `Military training may count for credit — ask about <b>credit for prior learning</b> when you apply.`
     ],
-    forms: () => ["Transcripts", "JST / military transcripts"],
+    forms: s => s === "vet" ? ["Transcripts", "JST / military transcripts"] : ["Transcripts"],
     contacts: ["vsc"]
   },
   talk: {
@@ -385,41 +386,33 @@ const RESULTS = {
     title: "Apply for your benefit first",
     sub: "No VA award = nothing for CSUSB to certify. Let's fix that now.",
     steps: s => s === "vet" ? [
-      `Apply today at <a href="${LINKS.vaApply}" target="_blank">va.gov — Form 22-1990</a> (~30 min).`,
+      `Create a <a href="https://www.va.gov/" target="_blank">VA.gov account</a> if you haven't done so, then <a href="${LINKS.vaApply}" target="_blank">apply online today at va.gov</a> (~30 min).`,
       `In ~30 days the VA sends your <b>COE</b>.`,
       `COE in hand → come back to this app, tap "Yes — I have my COE", and finish certification. Easy.`
     ] : [
-      `Ch 35: <a href="${LINKS.vaApply}" target="_blank">Form 22-5490</a> · transferred Ch 33: Form 22-1990E · <a href="${LINKS.calvet}" target="_blank">CalVet</a>: county CVSO.`,
+      `Create a <a href="https://www.va.gov/" target="_blank">VA.gov account</a> if you haven't done so, then <a href="${LINKS.vaApply}" target="_blank">apply online</a> — Ch 35: Form 22-5490 · transferred Ch 33: Form 22-1990E · <a href="${LINKS.calvet}" target="_blank">CalVet</a>: county CVSO.`,
       `In ~30 days you'll get your COE / award letter.`,
       `Then come back and tap "Yes — I have my COE" to finish certification.`
     ],
-    forms: s => s === "vet" ? ["VA Form 22-1990"] : ["Form 22-5490 / 22-1990E", "CalVet application"],
+    forms: () => [],
     contacts: ["vsc"]
   },
   firstCert: {
     title: "First-time certification",
     sub: "Your first semester using benefits at CSUSB — the whole checklist.",
-    draft: true,
-    steps: () => [
-      `Have your <b>COE</b> (or CalVet award letter) saved as a PDF/photo.`,
-      `Register for classes on myCoyote.`,
+    steps: s => [
+      s === "vet"
+        ? `Have your <b>COE</b> saved as a PDF/photo <i>(COE not required if using Chapter 31)</i>.`
+        : `Have your <b>COE</b> (or CalVet award letter) saved as a PDF/photo.`,
+      `Accept your admission and register for <b>SOAR orientation</b>.<br><span class="muted">SOAR = Student Orientation, Advising &amp; Registration — required for new students. <a href="${LINKS.vetStaff}" target="_blank">Veteran-dedicated advisors</a> are there.</span>`,
+      `Register for classes at orientation.<br><span class="muted">Then stop by the VSC (BDG23-006) in week one — it's the best shortcut on campus.</span>`,
       `Submit the <a href="${LINKS.newCert}" target="_blank">New VA Certification Request</a>.`,
-      `The <b>SCO</b> certifies your enrollment with the VA — you'll get a confirmation.`,
-      `Ch 33: housing allowance starts after certification. Questions on timing? Ask below.`
+      `The <b>SCO</b> certifies your enrollment — you'll get a confirmation <b>from the VA</b>.`
     ],
-    forms: s => s === "vet" ? ["COE", "Class schedule"] : ["COE / CalVet award letter", "Class schedule"],
+    forms: s => s === "vet" ? ["COE"] : ["COE / CalVet award letter"],
+    formsLabel: "Have these ready for the VSC",
+    footnote: `💡 Housing allowance timing and other common questions → <a href="javascript:void(0)" onclick="showFAQ()">FAQ</a>`,
     contacts: ["sco", "vsc"]
-  },
-  orientation: {
-    title: "Orientation & advising",
-    sub: "Get oriented, get an advisor, get going.",
-    steps: () => [
-      `Register for <b>SOAR</b> (Student Orientation, Advising & Registration) — required for new students.`,
-      `Meet the <a href="${LINKS.vetStaff}" target="_blank">veteran-dedicated staff</a> across campus — advisors who know the military-student life.`,
-      `Stop by the VSC (BDG23-006) in week one. Seriously — it's the best shortcut on campus.`
-    ],
-    forms: () => [],
-    contacts: ["vsc"]
   },
   majorNew: {
     title: "Change your major (new student)",
@@ -622,7 +615,9 @@ function showResult() {
       ${steps.map((s,i)=>`<li><span class="n">${i+1}</span><span class="body">${s}</span></li>`).join("")}
     </ol>
 
-    ${forms.length ? `<div class="sec-h">Have these ready</div><div class="chips">${forms.map(f=>`<span class="chip">${f}</span>`).join("")}</div>` : ""}
+    ${r.footnote ? `<div class="cta-note" style="text-align:left;margin-top:4px">${r.footnote}</div>` : ""}
+
+    ${forms.length ? `<div class="sec-h">${r.formsLabel || "Have these ready"}</div><div class="chips">${forms.map(f=>`<span class="chip">${f}</span>`).join("")}</div>` : ""}
 
     <div class="sec-h">Who to contact</div>
     ${r.contacts.map(c=>`<div class="contact-card" style="margin-bottom:9px"><b>${CONTACTS[c].name}</b><span class="muted">${CONTACTS[c].lines.join("<br>")}</span></div>`).join("")}
@@ -642,6 +637,23 @@ function showResult() {
     </div>
 
     <button class="restart" onclick="showQ1()">↺ Start over (next student)</button>
+  `);
+}
+
+/* FAQ — detail that isn't a checklist step lives here (staff request, 2026-08-20) */
+const FAQ = [
+  { q: "When does the Ch 33 housing allowance start?",
+    a: "After the SCO certifies your enrollment. The VA pays monthly, in arrears, prorated to your certified dates. <i>[Draft — wording pending VSC staff review]</i>" },
+  { q: "Will CSUSB email me when I'm certified?",
+    a: "No — the confirmation comes <b>from the VA</b>, and it often arrives before anything from the school. (Ch 31 VR&E students also get an email from the VSC about the bookstore PO process.)" }
+];
+function showFAQ() {
+  rerender(`
+    ${navRow("showResult()", "FAQ")}
+    <div class="result-badge">❓ FAQ</div>
+    <div class="result-title">Frequently asked questions</div>
+    <div class="result-sub">The details that don't fit in a checklist.</div>
+    ${FAQ.map(f=>`<div class="contact-card" style="margin-bottom:9px"><b>${f.q}</b><span class="muted">${f.a}</span></div>`).join("")}
   `);
 }
 
